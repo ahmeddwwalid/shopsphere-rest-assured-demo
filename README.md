@@ -23,6 +23,7 @@ This repository holds everything needed to reproduce our demo: the **system unde
 10. [Continuous integration](#10-continuous-integration)
 11. [Troubleshooting](#11-troubleshooting)
 12. [Team and AI-use disclosure](#12-team-and-ai-use-disclosure)
+13. [References](#13-references)
 
 ---
 
@@ -392,9 +393,29 @@ To see the report: GitHub → **Actions** → latest run → **Artifacts** → d
 
 | Member | GitHub | Role / deliverable |
 |---|---|---|
-| **Member 4** | [@ahmeddwwalid](https://github.com/ahmeddwwalid) | **Repository owner: D3 Demo Repository** (SUT integration, test project, scripts, CI, README) |
-| *[name]* | [@marwanelshamy](https://github.com/marwanelshamy) | *[role / deliverable]* |
-| *[name]* | [@Lelwarsadek](https://github.com/Lelwarsadek) | *[role / deliverable]* |
-| *[name]* | [@mahmoud552amr-gif](https://github.com/mahmoud552amr-gif) | *[role / deliverable]* |
+| **Member 1: Lelwar Sadek** | [@Lelwarsadek](https://github.com/Lelwarsadek) | **D1 Presentation slides**: covers all six project questions (what it is, where it fits, how it works, the demo, the link to the course, how good it is) |
+| **Member 2: Marwan Mohamed Ahmed** | [@marwanelshamy](https://github.com/marwanelshamy) | **D2 Live demo**: setup, writing and running tests, the failing test and its defect, reading the reports, the backup video |
+| **Member 3: Mahmoud Amr** | [@mahmoud552amr-gif](https://github.com/mahmoud552amr-gif) | **D4 Report and quick-start guide**: the written report on all six points with demo screenshots, plus the 2–3 page quick-start guide |
+| **Member 4: Ahmed Walied** | [@ahmeddwwalid](https://github.com/ahmeddwwalid) | **D3 Demo repository** (repository owner): SUT integration, test project, scripts, CI, README |
 
 **AI-use disclosure.** We used an AI assistant (Anthropic's Claude) to help build this repository: organising the SUT, scaffolding the REST Assured test project, drafting test cases from the business rules in `docs/SUT-API-REFERENCE.md`, the run scripts, the CI workflow and this README. The team is responsible for reviewing the tests and checking that the expected values match the specification. No mock APIs or fabricated results are used. Every result comes from real runs against the running backend, and you can see them in the repository's **Actions** tab.
+
+---
+
+## 13. References
+
+We learned the tool and built the tests from the official documentation below. No tutorial project was copied. The SUT (ShopSphere) was written by our group.
+
+| Source | Used for |
+|---|---|
+| [REST Assured: official site](https://rest-assured.io/) and [Usage guide](https://github.com/rest-assured/rest-assured/wiki/Usage) | `given / when / then` syntax, request and response specifications, JSON path assertions, logging on failure |
+| [REST Assured: JSON Schema validation](https://github.com/rest-assured/rest-assured/wiki/Usage#json-schema-validation) | `matchesJsonSchemaInClasspath(...)` in `SchemaTests` |
+| [JUnit 5 User Guide](https://junit.org/junit5/docs/current/user-guide/) | `@ParameterizedTest`, `@CsvSource`, `@MethodSource`, `@Tag`, `@DisplayName` |
+| [Hamcrest](https://hamcrest.org/JavaHamcrest/tutorial) | matchers such as `equalTo`, `hasSize`, `closeTo` |
+| [Maven Surefire Plugin](https://maven.apache.org/surefire/maven-surefire-plugin/) and [Surefire Report Plugin](https://maven.apache.org/surefire/maven-surefire-report-plugin/) | running tests by tag (`-Dgroups`) and the HTML report |
+| [Allure Report: JUnit 5 integration](https://allurereport.org/docs/junit5/) | the optional Allure report and the REST Assured request/response attachments |
+| [Spring Boot reference documentation](https://docs.spring.io/spring-boot/) | building the SUT backend and its `test` profile |
+| [GitHub Actions documentation](https://docs.github.com/en/actions) | the CI workflow in `.github/workflows/api-tests.yml` |
+| Course material (Software Testing) | equivalence partitioning, boundary value analysis, decision tables, state transition testing |
+
+> If you adapt an example from any other tutorial, add a row to this table with its link.
