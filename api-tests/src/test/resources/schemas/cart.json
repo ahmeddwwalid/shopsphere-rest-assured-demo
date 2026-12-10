@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Cart",
+  "type": "object",
+  "required": ["cartId", "items", "totalItems", "subtotal"],
+  "additionalProperties": false,
+  "properties": {
+    "cartId":     { "type": "integer" },
+    "totalItems": { "type": "integer", "minimum": 0 },
+    "subtotal":   { "type": "number", "minimum": 0 },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "productId", "productName", "imageUrl", "unitPrice", "quantity", "lineTotal", "availableStock"],
+        "additionalProperties": false,
+        "properties": {
+          "id":             { "type": "integer" },
+          "productId":      { "type": "integer" },
+          "productName":    { "type": "string" },
+          "imageUrl":       { "type": ["string", "null"] },
+          "unitPrice":      { "type": "number", "minimum": 0, "exclusiveMinimum": true },
+          "quantity":       { "type": "integer", "minimum": 1, "maximum": 10 },
+          "lineTotal":      { "type": "number", "minimum": 0 },
+          "availableStock": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Order",
+  "type": "object",
+  "required": [
+    "id",
+    "orderNumber",
+    "status",
+    "paymentMethod",
+    "shippingAddress",
+    "items",
+    "subtotal",
+    "discount",
+    "shippingFee",
+    "total",
+    "couponCode",
+    "customerEmail",
+    "customerName",
+    "allowedNextStatuses",
+    "createdAt"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "status": {
+      "enum": [
+        "PENDING",
+        "CONFIRMED",
+        "SHIPPED",
+        "DELIVERED",
+        "CANCELLED"
+      ]
+    }
+  },
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "orderNumber": {
+      "type": "string",
+      "pattern": "^ORD-"
+    },
+    "status": {
+      "$ref": "#/definitions/status"
+    },
+    "paymentMethod": {
+      "enum": [
+        "CARD",
+        "CASH_ON_DELIVERY"
+      ]
+    },
+    "shippingAddress": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 255
+    },
+    "subtotal": {
+      "type": "number",
+      "minimum": 0
+    },
+    "discount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "shippingFee": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 85
+    },
+    "total": {
+      "type": "number",
+      "minimum": 0
+    },
+    "couponCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "customerEmail": {
+      "type": "string",
+      "format": "email"
+    },
+    "customerName": {
+      "type": "string"
+    },
+    "allowedNextStatuses": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/status"
+      }
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "productId",
+          "productName",
+          "imageUrl",
+          "unitPrice",
+          "quantity",
+          "lineTotal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "type": "integer"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitPrice": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lineTotal": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

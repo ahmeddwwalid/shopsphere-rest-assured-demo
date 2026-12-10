@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Login / register response",
+  "type": "object",
+  "required": ["message", "token", "tokenType", "expiresInSeconds", "user"],
+  "additionalProperties": false,
+  "properties": {
+    "message":          { "type": "string" },
+    "token":            { "type": "string", "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" },
+    "tokenType":        { "enum": ["Bearer"] },
+    "expiresInSeconds": { "type": "integer", "minimum": 1 },
+    "user": {
+      "type": "object",
+      "required": ["id", "fullName", "email", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "id":       { "type": "integer" },
+        "fullName": { "type": "string" },
+        "email":    { "type": "string" },
+        "role":     { "enum": ["ADMIN", "CUSTOMER"] }
+      }
+    }
+  }
+}

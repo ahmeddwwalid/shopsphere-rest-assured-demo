@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Coupon validation result",
+  "type": "object",
+  "required": ["valid", "message", "code", "discountType", "discountValue", "orderAmount", "discount", "finalAmount"],
+  "additionalProperties": false,
+  "properties": {
+    "valid":         { "type": "boolean" },
+    "message":       { "type": "string" },
+    "code":          { "type": "string" },
+    "discountType":  { "enum": ["PERCENTAGE", "FIXED"] },
+    "discountValue": { "type": "number" },
+    "orderAmount":   { "type": "number" },
+    "discount":      { "type": "number", "minimum": 0 },
+    "finalAmount":   { "type": "number", "minimum": 0 }
+  }
+}
