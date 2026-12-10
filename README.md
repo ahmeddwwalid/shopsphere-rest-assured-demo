@@ -55,7 +55,7 @@ Use two terminals.
 
 **① Clone**
 ```bash
-git clone https://github.com/<your-user>/shopsphere-rest-assured-demo.git
+git clone https://github.com/ahmeddwwalid/shopsphere-rest-assured-demo.git
 cd shopsphere-rest-assured-demo
 ```
 
@@ -391,12 +391,11 @@ To see it: GitHub → **Actions** → latest run → **Artifacts** → download 
 
 ## 12. Team and AI-use disclosure
 
-| Member | Role | Deliverable |
+| Member | GitHub | Role / deliverable |
 |---|---|---|
-| Member 1: *[name]* | *[role]* | D1: *[e.g. tool research report]* |
-| Member 2: *[name]* | *[role]* | D2: *[e.g. presentation]* |
-| Member 3: *[name]* | *[role]* | *[…]* |
-| **Member 4: *[name]*** | **Repository owner** | **D3: Demo Repository** (SUT integration, test project, scripts, CI, README) |
-| Member 5: *[name]* | *[role]* | *[…]* |
+| **Member 4** | [@ahmeddwwalid](https://github.com/ahmeddwwalid) | **Repository owner: D3 Demo Repository** (SUT integration, test project, scripts, CI, README) |
+| *[name]* | [@marwanelshamy](https://github.com/marwanelshamy) | *[role / deliverable]* |
+| *[name]* | [@Lelwarsadek](https://github.com/Lelwarsadek) | *[role / deliverable]* |
+| *[name]* | [@mahmoud552amr-gif](https://github.com/mahmoud552amr-gif) | *[role / deliverable]* |
 
 **AI-use disclosure.** We used an AI assistant (Anthropic's Claude) to help organise this repository: scaffolding the REST Assured test project, drafting test cases from the business rules in `docs/SUT-API-REFERENCE.md`, the run scripts, the CI workflow and this README. A team member reviewed every test, ran the suite against the real backend, and checked that the expected values match the specification. No mock APIs or fabricated results are used: all reported numbers come from real test runs against the running system.
