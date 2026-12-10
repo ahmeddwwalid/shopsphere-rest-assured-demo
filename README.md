@@ -355,16 +355,15 @@ PENDING ──► CONFIRMED ──► SHIPPED ──► DELIVERED
 
 ## 10. Continuous integration
 
-`.github/workflows/api-tests.yml` runs on every push to `main`, on every pull request, and on demand (Actions tab → *Run workflow*):
+`.github/workflows/api-tests.yml` runs on every push to `main`, on every pull request, and on demand (Actions tab → *Run workflow*). It has three jobs:
 
-1. JDK 17 (Temurin), Maven cache
-2. build the backend jar, start it with the `test` profile
-3. poll `/api/health` until `UP`
-4. `mvnw test` in `api-tests/`
-5. generate the HTML report, write a pass/fail table to the job summary
-6. upload **`api-test-report`** as an artifact (HTML report, surefire XML, Allure results, backend log)
+| Job | Runner | What it proves |
+|---|---|---|
+| **Backend (H2) + REST Assured** | Ubuntu | builds and starts the backend, waits for `/api/health`, runs all 221 tests, writes a pass/fail table to the job summary, uploads the **`api-test-report`** artifact (HTML report, surefire XML, Allure results, backend log) |
+| **Injected-defect demo** | Ubuntu | runs `run-demo-defect.sh` and checks that **exactly one** test fails, and that it is COUP-04 |
+| **Windows scripts** | Windows | runs `run-all.cmd` (all tests must pass) and `run-demo-defect.cmd` (must fail), so the Windows instructions in this README are tested on every push |
 
-To see it: GitHub → **Actions** → latest run → **Artifacts** → download `api-test-report` → open `reports/surefire.html`.
+To see the report: GitHub → **Actions** → latest run → **Artifacts** → download `api-test-report` → open `reports/surefire.html`.
 
 ---
 
@@ -398,4 +397,4 @@ To see it: GitHub → **Actions** → latest run → **Artifacts** → download 
 | *[name]* | [@Lelwarsadek](https://github.com/Lelwarsadek) | *[role / deliverable]* |
 | *[name]* | [@mahmoud552amr-gif](https://github.com/mahmoud552amr-gif) | *[role / deliverable]* |
 
-**AI-use disclosure.** We used an AI assistant (Anthropic's Claude) to help organise this repository: scaffolding the REST Assured test project, drafting test cases from the business rules in `docs/SUT-API-REFERENCE.md`, the run scripts, the CI workflow and this README. A team member reviewed every test, ran the suite against the real backend, and checked that the expected values match the specification. No mock APIs or fabricated results are used: all reported numbers come from real test runs against the running system.
+**AI-use disclosure.** We used an AI assistant (Anthropic's Claude) to help build this repository: organising the SUT, scaffolding the REST Assured test project, drafting test cases from the business rules in `docs/SUT-API-REFERENCE.md`, the run scripts, the CI workflow and this README. The team is responsible for reviewing the tests and checking that the expected values match the specification. No mock APIs or fabricated results are used. Every result comes from real runs against the running backend, and you can see them in the repository's **Actions** tab.
