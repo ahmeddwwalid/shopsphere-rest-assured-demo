@@ -115,6 +115,11 @@ try {
     if ($LASTEXITCODE -ne 0) { Warn "Report generation failed (results are still in api-tests\target\surefire-reports)." }
     Pop-Location
 
+    # The report location differs between plugin versions; take the first that exists.
+    $candidates = @("api-tests\target\reports\surefire.html", "api-tests\target\site\surefire.html",
+                    "api-tests\target\site\surefire-report.html") | ForEach-Object { Join-Path $Root $_ }
+    $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($found) { $Report = $found }
     if (Test-Path $Report) {
         Info "Report: $Report"
         if (-not $NoOpen) { Start-Process $Report }

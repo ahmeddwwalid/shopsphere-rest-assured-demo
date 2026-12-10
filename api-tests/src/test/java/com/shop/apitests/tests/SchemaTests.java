@@ -63,7 +63,7 @@ class SchemaTests extends BaseTest {
     }
 
     @Test
-    @DisplayName("SCHEMA-05 Order list (GET /api/orders, no coupon → couponCode null) matches order.json per item")
+    @DisplayName("SCHEMA-05 Seed orders without a coupon (couponCode null) match order.json")
     void orderListSchema() {
         asJohn().when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
                 .then().statusCode(200)

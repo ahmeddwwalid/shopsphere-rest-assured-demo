@@ -86,6 +86,11 @@ info "Generating HTML report"
 (cd "$ROOT/api-tests" && ./mvnw -q -B surefire-report:report-only site -DgenerateReports=false) \
   || warn "Report generation failed (test results are still in api-tests/target/surefire-reports)."
 
+# The report location differs between plugin versions; take the first that exists.
+for candidate in "$ROOT/api-tests/target/reports/surefire.html" "$ROOT/api-tests/target/site/surefire.html" \
+                 "$ROOT/api-tests/target/site/surefire-report.html"; do
+  [ -f "$candidate" ] && { REPORT="$candidate"; break; }
+done
 if [ -f "$REPORT" ]; then
   info "Report: $REPORT"
   if [ "${NO_OPEN:-0}" != "1" ]; then
