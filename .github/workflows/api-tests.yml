@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 
 jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Main job: build the SUT, start it, run all REST Assured tests, publish the report
+  # ---------------------------------------------------------------------------
   api-tests:
     name: Backend (H2) + REST Assured
     runs-on: ubuntu-latest
@@ -14,10 +17,10 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -59,7 +62,9 @@ jobs:
       - name: Generate HTML report
         if: always()
         working-directory: api-tests
-        run: ./mvnw -B -q surefire-report:report-only site -DgenerateReports=false || true
+        run: |
+          ./mvnw -B -q surefire-report:report-only site -DgenerateReports=false
+          ls -la target/reports/surefire.html
 
       - name: Publish test summary
         if: always()
@@ -77,7 +82,7 @@ jobs:
 
       - name: Upload test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: api-test-report
           path: |
@@ -90,3 +95,84 @@ jobs:
       - name: Stop backend
         if: always()
         run: kill "$(cat logs/backend.pid)" 2>/dev/null || true
+
+  # ---------------------------------------------------------------------------
+  # 2. Proves the live demo: with the injected defect, exactly COUP-04 must fail
+  # ---------------------------------------------------------------------------
+  defect-demo:
+    name: Injected-defect demo (run-demo-defect.sh)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            api-tests/pom.xml
+
+      - name: Run BVA tests against the defective backend (failure expected)
+        run: |
+          set +e
+          NO_OPEN=1 ./run-demo-defect.sh
+          echo "exit code: $?"
+
+      - name: Check that exactly COUP-04 failed
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, xml.etree.ElementTree as ET
+          failed = []
+          total = 0
+          for x in glob.glob("api-tests/target/surefire-reports/TEST-*.xml"):
+              for tc in ET.parse(x).getroot().iter("testcase"):
+                  total += 1
+                  if tc.find("failure") is not None or tc.find("error") is not None:
+                      failed.append(tc.get("name"))
+          print(f"{total} BVA cases ran, failed: {failed}")
+          ok = len(failed) == 1 and "COUP-04" in failed[0]
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write(f"## Injected-defect demo\n{total} BVA cases ran. Failed: `{failed}` → {'as expected ✅' if ok else 'NOT as expected ❌'}\n")
+          sys.exit(0 if ok else 1)
+          EOF
+
+  # ---------------------------------------------------------------------------
+  # 3. Proves the Windows scripts work on a real Windows machine
+  # ---------------------------------------------------------------------------
+  windows-scripts:
+    name: Windows scripts (run-all.cmd / run-demo-defect.cmd)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            api-tests/pom.xml
+
+      - name: run-all.cmd (all tests must pass)
+        shell: cmd
+        run: call run-all.cmd -NoOpen
+
+      - name: run-demo-defect.cmd (must fail)
+        shell: cmd
+        run: |
+          call run-demo-defect.cmd -NoOpen
+          if %ERRORLEVEL% EQU 0 (echo Defect demo did NOT fail & exit /b 1)
+          echo Defect demo failed as expected & exit /b 0
+
+      - name: Upload Windows logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: windows-logs
+          path: |
+            logs/
+            api-tests/target/surefire-reports/
+          retention-days: 7
