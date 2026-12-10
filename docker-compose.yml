@@ -1,0 +1,17 @@
+# Optional: start MySQL 8 in Docker instead of installing it.
+#   docker compose up -d
+# Then run the backend normally (default profile uses root / root on localhost:3306).
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: shopsphere-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: mini_ecommerce
+    ports:
+      - "3306:3306"
+    volumes:
+      - shopsphere-data:/var/lib/mysql
+
+volumes:
+  shopsphere-data:

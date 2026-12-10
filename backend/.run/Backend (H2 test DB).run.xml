@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Backend (H2 test DB)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.shop.ecommerce.EcommerceApplication" />
+    <module name="mini-ecommerce-backend" />
+    <option name="VM_PARAMETERS" value="-Dspring.profiles.active=test" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

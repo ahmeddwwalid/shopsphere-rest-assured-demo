@@ -1,0 +1,40 @@
+# ---- Build output (Maven) ----
+target/
+**/target/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# ---- Test reports & logs ----
+logs/
+*.log
+allure-results/
+allure-report/
+reports/
+surefire-reports/
+
+# ---- Node / frontend ----
+node_modules/
+frontend/dist/
+.vite/
+npm-debug.log*
+
+# ---- IDEs ----
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+out/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Local secrets ----
+.env
+.env.*
