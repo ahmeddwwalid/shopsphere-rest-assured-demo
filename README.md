@@ -219,6 +219,12 @@ cd api-tests
 ./mvnw test -Dgroups=demo-defect        # PASSES
 ```
 
+### Backup video
+
+If the live demo cannot run, play the recorded backup: [docs/demo-video/ShopSphere-REST-Assured-backup-demo.mp4](docs/demo-video/ShopSphere-REST-Assured-backup-demo.mp4) (about 3 min, captions on every step). It shows Swagger, the code in IntelliJ, LiveDemoTests passing, the injected defect making COUP-04 fail, the HTML report, and the fix.
+
+The IntelliJ run configurations used in the video are in [.run/](.run): 1 and 4 start the backend (normal / with defect), 2 runs all tests, 3 runs the defect demo test, 5 builds the HTML report, 6 runs LiveDemoTests, 7 sends the SAVE20 on 2000.00 request by hand.
+
 ---
 
 ## 7. Run the website (optional)
