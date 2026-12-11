@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 
 import static com.shop.apitests.base.TestData.JOHN_PENDING_ORDER;
 import static org.hamcrest.Matchers.*;
+import static io.restassured.RestAssured.given;
 
 /**
  * State transition testing of the order life cycle.
@@ -63,7 +64,7 @@ class OrderStatusTests extends BaseTest {
     void transitionTable(String from, String to, int expectedStatus) {
         moveSeedOrderTo(from);
 
-        var response = asAdmin()
+        var response = given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
                 .body(Map.of("status", to))
         .when()
                 .patch("/api/orders/{id}/status", JOHN_PENDING_ORDER)
@@ -87,11 +88,11 @@ class OrderStatusTests extends BaseTest {
     @DisplayName("STATE-02 Happy path PENDING → CONFIRMED → SHIPPED → DELIVERED")
     void happyPath() {
         for (String next : List.of("CONFIRMED", "SHIPPED", "DELIVERED")) {
-            asAdmin().body(Map.of("status", next))
+            given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(Map.of("status", next))
                     .when().patch("/api/orders/{id}/status", JOHN_PENDING_ORDER)
                     .then().statusCode(200).body("status", equalTo(next));
         }
-        asJohn().when().get("/api/orders/{id}", JOHN_PENDING_ORDER)
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/orders/{id}", JOHN_PENDING_ORDER)
                 .then().body("status", equalTo("DELIVERED")).body("allowedNextStatuses", empty());
     }
 
@@ -101,7 +102,7 @@ class OrderStatusTests extends BaseTest {
     @CsvSource({"PENDING, 200", "CONFIRMED, 200", "SHIPPED, 409", "DELIVERED, 409", "CANCELLED, 409"})
     void customerCancel(String from, int expectedStatus) {
         moveSeedOrderTo(from);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
         .when()
                 .post("/api/orders/{id}/cancel", JOHN_PENDING_ORDER)
         .then()
@@ -112,7 +113,7 @@ class OrderStatusTests extends BaseTest {
     @Tag(TestTags.SECURITY)
     @DisplayName("STATE-04 A customer cannot change status with PATCH → 403")
     void customerCannotPatchStatus() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(Map.of("status", "CONFIRMED"))
         .when()
                 .patch("/api/orders/{id}/status", JOHN_PENDING_ORDER)
@@ -125,7 +126,7 @@ class OrderStatusTests extends BaseTest {
     @DisplayName("STATE-05 Unknown or missing status value → 400")
     @CsvSource({"LOST", "confirmed", "''"})
     void invalidStatusValue(String status) {
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
                 .body(Map.of("status", status))
         .when()
                 .patch("/api/orders/{id}/status", JOHN_PENDING_ORDER)
@@ -136,7 +137,7 @@ class OrderStatusTests extends BaseTest {
     @Test
     @DisplayName("STATE-06 Status change on an unknown order → 404")
     void unknownOrder() {
-        asAdmin().body(Map.of("status", "CONFIRMED"))
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(Map.of("status", "CONFIRMED"))
                 .when().patch("/api/orders/{id}/status", 999)
                 .then().statusCode(404);
     }
@@ -144,7 +145,7 @@ class OrderStatusTests extends BaseTest {
     /** Uses valid transitions to bring seed order 2 (PENDING) into the wanted state. */
     private static void moveSeedOrderTo(String state) {
         for (String step : PATH_FROM_PENDING.get(state)) {
-            asAdmin().body(Map.of("status", step))
+            given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(Map.of("status", step))
                     .when().patch("/api/orders/{id}/status", JOHN_PENDING_ORDER)
                     .then().statusCode(200);
         }

@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 
 import static com.shop.apitests.base.TestData.*;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static io.restassured.RestAssured.given;
 
 /**
  * Contract tests: each response must match its JSON schema in src/test/resources/schemas.
@@ -30,7 +31,7 @@ class SchemaTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("SCHEMA-01 GET /api/products/1 matches product.json")
     void productSchema() {
-        anonymous().when().get("/api/products/{id}", AURORA_HEADPHONES)
+        given().spec(requestSpec).when().get("/api/products/{id}", AURORA_HEADPHONES)
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/product.json"));
     }
@@ -38,7 +39,7 @@ class SchemaTests extends BaseTest {
     @Test
     @DisplayName("SCHEMA-02 GET /api/products (page) matches product-page.json")
     void productPageSchema() {
-        anonymous().queryParam("size", 100).when().get("/api/products")
+        given().spec(requestSpec).queryParam("size", 100).when().get("/api/products")
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/product-page.json"));
     }
@@ -48,7 +49,7 @@ class SchemaTests extends BaseTest {
     void cartSchema() {
         addToCart(johnToken(), AURORA_HEADPHONES, 2);
         addToCart(johnToken(), CERAMIC_MUG, 1);
-        asJohn().when().get("/api/cart")
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/cart")
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/cart.json"));
     }
@@ -57,7 +58,7 @@ class SchemaTests extends BaseTest {
     @DisplayName("SCHEMA-04 New order (POST /api/orders, with coupon) matches order.json")
     void newOrderSchema() {
         addToCart(johnToken(), AURORA_HEADPHONES, 1);
-        asJohn().body(TestData.order("CARD", "WELCOME10")).when().post("/api/orders")
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).body(TestData.order("CARD", "WELCOME10")).when().post("/api/orders")
                 .then().statusCode(201)
                 .body(matchesJsonSchemaInClasspath("schemas/order.json"));
     }
@@ -65,10 +66,10 @@ class SchemaTests extends BaseTest {
     @Test
     @DisplayName("SCHEMA-05 Seed orders without a coupon (couponCode null) match order.json")
     void orderListSchema() {
-        asJohn().when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/order.json"));
-        asJohn().when().get("/api/orders/{id}", JOHN_PENDING_ORDER)
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/orders/{id}", JOHN_PENDING_ORDER)
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/order.json"));
     }
@@ -76,7 +77,7 @@ class SchemaTests extends BaseTest {
     @Test
     @DisplayName("SCHEMA-06 Login response matches auth-response.json")
     void authSchema() {
-        anonymous().body(Map.of("email", JOHN_EMAIL, "password", JOHN_PASSWORD)).when().post("/api/auth/login")
+        given().spec(requestSpec).body(Map.of("email", JOHN_EMAIL, "password", JOHN_PASSWORD)).when().post("/api/auth/login")
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/auth-response.json"));
     }
@@ -84,7 +85,7 @@ class SchemaTests extends BaseTest {
     @Test
     @DisplayName("SCHEMA-07 Coupon validation response matches coupon-validation.json")
     void couponSchema() {
-        anonymous().body(TestData.couponCheck("SAVE20", "3000.00")).when().post("/api/coupons/validate")
+        given().spec(requestSpec).body(TestData.couponCheck("SAVE20", "3000.00")).when().post("/api/coupons/validate")
                 .then().statusCode(200)
                 .body(matchesJsonSchemaInClasspath("schemas/coupon-validation.json"));
     }
@@ -93,19 +94,19 @@ class SchemaTests extends BaseTest {
     static Stream<Arguments> errorResponses() {
         return Stream.of(
                 Arguments.of("400 validation (with fieldErrors)", 400,
-                        call(() -> anonymous().body(TestData.register("A", "bad", "x")).post("/api/auth/register"))),
+                        call(() -> given().spec(requestSpec).body(TestData.register("A", "bad", "x")).post("/api/auth/register"))),
                 Arguments.of("400 business rule", 400,
-                        call(() -> asJohn().body(TestData.order()).post("/api/orders"))),
+                        call(() -> given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).body(TestData.order()).post("/api/orders"))),
                 Arguments.of("401 wrong login", 401,
-                        call(() -> anonymous().body(Map.of("email", JOHN_EMAIL, "password", "Wrong@123")).post("/api/auth/login"))),
+                        call(() -> given().spec(requestSpec).body(Map.of("email", JOHN_EMAIL, "password", "Wrong@123")).post("/api/auth/login"))),
                 Arguments.of("401 missing token", 401,
-                        call(() -> anonymous().get("/api/cart"))),
+                        call(() -> given().spec(requestSpec).get("/api/cart"))),
                 Arguments.of("403 wrong role", 403,
-                        call(() -> asJohn().get("/api/admin/stats"))),
+                        call(() -> given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).get("/api/admin/stats"))),
                 Arguments.of("404 not found", 404,
-                        call(() -> anonymous().get("/api/products/999"))),
+                        call(() -> given().spec(requestSpec).get("/api/products/999"))),
                 Arguments.of("409 conflict", 409,
-                        call(() -> asJohn().body(TestData.cartItem(RETRO_CAMERA, 1)).post("/api/cart"))));
+                        call(() -> given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).body(TestData.cartItem(RETRO_CAMERA, 1)).post("/api/cart"))));
     }
 
     @ParameterizedTest(name = "{0}")

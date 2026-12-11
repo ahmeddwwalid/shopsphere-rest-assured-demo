@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static com.shop.apitests.base.TestData.*;
 import static org.hamcrest.Matchers.*;
+import static io.restassured.RestAssured.given;
 
 @DisplayName("Cart API – /api/cart (logged in as john)")
 class CartTests extends BaseTest {
@@ -21,7 +22,7 @@ class CartTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("CART-01 A new session starts with an empty cart")
     void emptyCart() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
         .when()
                 .get("/api/cart")
         .then()
@@ -36,7 +37,7 @@ class CartTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("CART-02 Add 2 × headphones → 201, line total and subtotal 12,998.00")
     void addItem() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(AURORA_HEADPHONES, 2))
         .when()
                 .post("/api/cart")
@@ -57,7 +58,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-03 Quantity boundaries 0 / 1 / 10 / 11 (product with stock 25)")
     @CsvSource({"-1, 400", "0, 400", "1, 201", "2, 201", "9, 201", "10, 201", "11, 400"})
     void quantityBoundaries(int quantity, int status) {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(AURORA_HEADPHONES, quantity))
         .when()
                 .post("/api/cart")
@@ -69,7 +70,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-04 Adding the same product twice adds up the quantity (2 + 3 = 5)")
     void addSameProductTwice() {
         addToCart(johnToken(), AURORA_HEADPHONES, 2);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(AURORA_HEADPHONES, 3))
         .when()
                 .post("/api/cart")
@@ -84,7 +85,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-05 Running total above 10 is rejected (6 + 5 = 11 → 400)")
     void cumulativeQuantityAboveMax() {
         addToCart(johnToken(), AURORA_HEADPHONES, 6);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(AURORA_HEADPHONES, 5))
         .when()
                 .post("/api/cart")
@@ -97,7 +98,7 @@ class CartTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("CART-06 Out-of-stock product (id 8, stock 0) → 409")
     void outOfStock() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(RETRO_CAMERA, 1))
         .when()
                 .post("/api/cart")
@@ -111,7 +112,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-07 Stock boundary on product 11 (stock 3)")
     @CsvSource({"3, 201", "4, 409"})
     void stockBoundary(int quantity, int status) {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(CLASSIC_SNEAKERS, quantity))
         .when()
                 .post("/api/cart")
@@ -123,7 +124,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-08 Insufficient stock counts what is already in the cart (2 + 2 > 3 → 409)")
     void insufficientStockCumulative() {
         addToCart(johnToken(), CLASSIC_SNEAKERS, 2);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(CLASSIC_SNEAKERS, 2))
         .when()
                 .post("/api/cart")
@@ -136,7 +137,7 @@ class CartTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("CART-09 Unknown product → 404")
     void unknownProduct() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.cartItem(999, 1))
         .when()
                 .post("/api/cart")
@@ -149,7 +150,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-10 Update quantity of a cart item → 200 and totals recalculated")
     void updateQuantity() {
         long itemId = addToCart(johnToken(), CERAMIC_MUG, 1);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(Map.of("quantity", 3))
         .when()
                 .put("/api/cart/{itemId}", itemId)
@@ -166,7 +167,7 @@ class CartTests extends BaseTest {
     @CsvSource({"0, 400", "10, 200", "11, 400"})
     void updateQuantityBoundaries(int quantity, int status) {
         long itemId = addToCart(johnToken(), CERAMIC_MUG, 1);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(Map.of("quantity", quantity))
         .when()
                 .put("/api/cart/{itemId}", itemId)
@@ -178,7 +179,7 @@ class CartTests extends BaseTest {
     @DisplayName("CART-12 Remove an item → 200 and the cart is empty")
     void removeItem() {
         long itemId = addToCart(johnToken(), CERAMIC_MUG, 2);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
         .when()
                 .delete("/api/cart/{itemId}", itemId)
         .then()
@@ -191,7 +192,7 @@ class CartTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("CART-13 Remove an item that does not exist → 404")
     void removeUnknownItem() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
         .when()
                 .delete("/api/cart/{itemId}", 99)
         .then()
@@ -204,9 +205,9 @@ class CartTests extends BaseTest {
     @DisplayName("CART-14 A user cannot change another user's cart item → 404")
     void cannotTouchOtherUsersItem() {
         long johnsItem = addToCart(johnToken(), CERAMIC_MUG, 1);
-        asSara().body(Map.of("quantity", 2)).when().put("/api/cart/{id}", johnsItem).then().statusCode(404);
-        asSara().when().delete("/api/cart/{id}", johnsItem).then().statusCode(404);
-        asJohn().when().get("/api/cart").then().body("items[0].quantity", equalTo(1));
+        given().spec(requestSpec).header("Authorization", "Bearer " + saraToken()).body(Map.of("quantity", 2)).when().put("/api/cart/{id}", johnsItem).then().statusCode(404);
+        given().spec(requestSpec).header("Authorization", "Bearer " + saraToken()).when().delete("/api/cart/{id}", johnsItem).then().statusCode(404);
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/cart").then().body("items[0].quantity", equalTo(1));
     }
 
     @Test
@@ -214,7 +215,7 @@ class CartTests extends BaseTest {
     void clearCart() {
         addToCart(johnToken(), CERAMIC_MUG, 1);
         addToCart(johnToken(), AURORA_HEADPHONES, 1);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
         .when()
                 .delete("/api/cart")
         .then()

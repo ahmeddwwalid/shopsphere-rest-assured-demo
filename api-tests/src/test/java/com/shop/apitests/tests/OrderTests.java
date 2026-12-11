@@ -15,6 +15,7 @@ import java.util.Map;
 import static com.shop.apitests.base.TestData.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static io.restassured.RestAssured.given;
 
 @DisplayName("Order API – /api/orders")
 class OrderTests extends BaseTest {
@@ -25,7 +26,7 @@ class OrderTests extends BaseTest {
     void placeOrder() {
         addToCart(johnToken(), AURORA_HEADPHONES, 1);
 
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order())
         .when()
                 .post("/api/orders")
@@ -45,14 +46,14 @@ class OrderTests extends BaseTest {
                 .body("allowedNextStatuses", contains("CANCELLED", "CONFIRMED"));
 
         assertEquals(24, stockOf(AURORA_HEADPHONES), "stock should drop from 25 to 24");
-        asJohn().when().get("/api/cart").then().body("items", empty());
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/cart").then().body("items", empty());
     }
 
     @Test
     @Tag(TestTags.EP)
     @DisplayName("ORD-02 Checkout with an empty cart → 400")
     void emptyCart() {
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order())
         .when()
                 .post("/api/orders")
@@ -65,7 +66,7 @@ class OrderTests extends BaseTest {
     @DisplayName("ORD-03 Small order pays EGP 85 shipping: 699 + 85 = 784")
     void smallOrderPaysShipping() {
         addToCart(johnToken(), CERAMIC_MUG, 1);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order("CASH_ON_DELIVERY", null))
         .when()
                 .post("/api/orders")
@@ -92,7 +93,7 @@ class OrderTests extends BaseTest {
         long productId = createProduct(price, 5);
         addToCart(johnToken(), productId, 1);
 
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order())
         .when()
                 .post("/api/orders")
@@ -115,7 +116,7 @@ class OrderTests extends BaseTest {
         long productId = createProduct(price, 5);
         addToCart(johnToken(), productId, 1);
 
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order("CARD", "FLAT250"))
         .when()
                 .post("/api/orders")
@@ -131,7 +132,7 @@ class OrderTests extends BaseTest {
     @DisplayName("ORD-06 Order with SAVE20 on 12,998: discount capped at 1,000 → total 11,998")
     void orderWithCappedCoupon() {
         addToCart(johnToken(), AURORA_HEADPHONES, 2);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order("CARD", "SAVE20"))
         .when()
                 .post("/api/orders")
@@ -159,7 +160,7 @@ class OrderTests extends BaseTest {
         body.put("shippingAddress", address);
         if (payment != null) body.put("paymentMethod", payment);
 
-        asJohn().body(body).when().post("/api/orders").then().statusCode(400);
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).body(body).when().post("/api/orders").then().statusCode(400);
     }
 
     @Test
@@ -167,7 +168,7 @@ class OrderTests extends BaseTest {
     @DisplayName("ORD-08 Shipping address of exactly 10 characters is accepted (BVA)")
     void addressMinLengthAccepted() {
         addToCart(johnToken(), CERAMIC_MUG, 1);
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(Map.of("shippingAddress", "1234567890", "paymentMethod", "CARD"))
         .when()
                 .post("/api/orders")
@@ -183,7 +184,7 @@ class OrderTests extends BaseTest {
         long orderId = placeOrder(johnToken(), TestData.order());
         assertEquals(0, stockOf(CLASSIC_SNEAKERS), "all 3 sneakers are sold");
 
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
         .when()
                 .post("/api/orders/{id}/cancel", orderId)
         .then()
@@ -203,9 +204,9 @@ class OrderTests extends BaseTest {
         update.put("name", "Botanical Wellness Set");
         update.put("category", "Beauty");
         update.put("stock", 1);                         // admin lowers stock to 1
-        asAdmin().body(update).put("/api/products/{id}", BOTANICAL_SET).then().statusCode(200);
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(update).put("/api/products/{id}", BOTANICAL_SET).then().statusCode(200);
 
-        asJohn()
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken())
                 .body(TestData.order())
         .when()
                 .post("/api/orders")
@@ -220,22 +221,22 @@ class OrderTests extends BaseTest {
     @Tag(TestTags.SECURITY)
     @DisplayName("ORD-11 A customer cannot read or cancel another customer's order → 403")
     void otherUsersOrderForbidden() {
-        asSara()
+        given().spec(requestSpec).header("Authorization", "Bearer " + saraToken())
         .when()
                 .get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
         .then()
                 .statusCode(403)
                 .body("message", equalTo("You do not have access to this order"));
 
-        asSara().when().post("/api/orders/{id}/cancel", JOHN_PENDING_ORDER).then().statusCode(403);
+        given().spec(requestSpec).header("Authorization", "Bearer " + saraToken()).when().post("/api/orders/{id}/cancel", JOHN_PENDING_ORDER).then().statusCode(403);
     }
 
     @Test
     @DisplayName("ORD-12 The owner and the admin can both read order 1")
     void ownerAndAdminCanRead() {
-        asJohn().when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
                 .then().statusCode(200).body("status", equalTo("DELIVERED"));
-        asAdmin().when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).when().get("/api/orders/{id}", JOHN_DELIVERED_ORDER)
                 .then().statusCode(200).body("customerEmail", equalTo(JOHN_EMAIL));
     }
 
@@ -243,19 +244,19 @@ class OrderTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("ORD-13 Unknown order id → 404")
     void unknownOrder() {
-        asJohn().when().get("/api/orders/{id}", 999)
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/orders/{id}", 999)
                 .then().statusCode(404).body("message", equalTo("Order not found with id 999"));
     }
 
     @Test
     @DisplayName("ORD-14 'My orders' lists only my orders, newest first")
     void listMyOrders() {
-        asJohn().when().get("/api/orders")
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/orders")
                 .then().statusCode(200)
                 .body("$", hasSize(2))
                 .body("id", contains(2, 1))
                 .body("customerEmail", everyItem(equalTo(JOHN_EMAIL)));
-        asSara().when().get("/api/orders")
+        given().spec(requestSpec).header("Authorization", "Bearer " + saraToken()).when().get("/api/orders")
                 .then().statusCode(200).body("$", empty());
     }
 
@@ -263,9 +264,9 @@ class OrderTests extends BaseTest {
     @Tag(TestTags.SECURITY)
     @DisplayName("ORD-15 Listing ALL orders: admin 200, customer 403")
     void listAllOrders() {
-        asAdmin().queryParam("all", true).when().get("/api/orders")
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).queryParam("all", true).when().get("/api/orders")
                 .then().statusCode(200).body("$", hasSize(2));
-        asJohn().queryParam("all", true).when().get("/api/orders")
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).queryParam("all", true).when().get("/api/orders")
                 .then().statusCode(403);
     }
 }

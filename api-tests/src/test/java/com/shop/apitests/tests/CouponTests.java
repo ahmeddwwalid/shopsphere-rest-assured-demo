@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static com.shop.apitests.base.TestData.*;
 import static org.hamcrest.Matchers.*;
+import static io.restassured.RestAssured.given;
 
 /**
  * Coupon rules (POST /api/coupons/validate):
@@ -43,7 +44,7 @@ class CouponTests extends BaseTest {
             "R3, FLAT250,   3000.00, 250.00, 2750.00, FIXED",
             "R4, save20,    3000.00, 600.00, 2400.00, PERCENTAGE"})
     void usableCoupons(String rule, String code, String amount, String discount, String finalAmount, String type) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck(code, amount))
         .when()
                 .post("/api/coupons/validate")
@@ -81,7 +82,7 @@ class CouponTests extends BaseTest {
         R10 | FLAT250    | 1000.00 | 400 | Order amount must be at least 1500.00
         """)
     void unusableCoupons(String rule, String code, String amount, int status, String messagePart) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck(code, amount))
         .when()
                 .post("/api/coupons/validate")
@@ -98,7 +99,7 @@ class CouponTests extends BaseTest {
     @DisplayName("COUP-03 SAVE20 minimum-order boundary: just below / just above 2000.00")
     @CsvSource({"1999.99, 400", "2000.01, 200"})
     void save20AroundMinimum(String amount, int status) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck("SAVE20", amount))
         .when()
                 .post("/api/coupons/validate")
@@ -116,7 +117,7 @@ class CouponTests extends BaseTest {
     @Tag(TestTags.DEMO_DEFECT)
     @DisplayName("COUP-04 [DEMO] SAVE20 with order amount exactly 2000.00 → 200, discount 400.00")
     void save20AtExactMinimum() {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck("SAVE20", "2000.00"))
         .when()
                 .post("/api/coupons/validate")
@@ -138,7 +139,7 @@ class CouponTests extends BaseTest {
             "5000.05, 1000.00",
             "12998.00, 1000.00"})
     void save20DiscountCap(String amount, String discount) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck("SAVE20", amount))
         .when()
                 .post("/api/coupons/validate")
@@ -150,7 +151,7 @@ class CouponTests extends BaseTest {
     @Test
     @DisplayName("COUP-06 Percentage discount is rounded HALF_UP to 2 decimals (10% of 0.05 = 0.01)")
     void roundingHalfUp() {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck("WELCOME10", "0.05"))
         .when()
                 .post("/api/coupons/validate")
@@ -163,7 +164,7 @@ class CouponTests extends BaseTest {
     @Test
     @DisplayName("COUP-07 A fixed discount never exceeds the order amount (500 off a 100.00 order → 100.00)")
     void fixedDiscountCappedByAmount() {
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
                 .body(TestData.newCoupon("BIG500", "FIXED", 500, 0))
         .when()
                 .post("/api/coupons")
@@ -171,7 +172,7 @@ class CouponTests extends BaseTest {
                 .statusCode(201)
                 .body("state", equalTo("ACTIVE"));
 
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck("BIG500", "100.00"))
         .when()
                 .post("/api/coupons/validate")
@@ -186,7 +187,7 @@ class CouponTests extends BaseTest {
     @DisplayName("COUP-08 Order amount must be greater than zero")
     @CsvSource({"0", "-10"})
     void orderAmountMustBePositive(String amount) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.couponCheck("WELCOME10", amount))
         .when()
                 .post("/api/coupons/validate")
@@ -201,7 +202,7 @@ class CouponTests extends BaseTest {
         addToCart(johnToken(), CERAMIC_MUG, 1);
         placeOrder(johnToken(), TestData.order("CARD", "WELCOME10"));
 
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
         .when()
                 .get("/api/coupons")
         .then()
@@ -223,7 +224,7 @@ class CouponTests extends BaseTest {
         """)
     void adminCreateCoupon(String partition, String type, int value, int status) {
         String code = partition.startsWith("duplicate") ? "SAVE20" : "TEST" + value;
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
                 .body(TestData.newCoupon(code, type, value, 0))
         .when()
                 .post("/api/coupons")
@@ -237,7 +238,7 @@ class CouponTests extends BaseTest {
         Map<String, Object> body = TestData.newCoupon("OLD10", "PERCENTAGE", 10, 0);
         body.put("validFrom", "2020-01-01");
         body.put("expiresAt", "2020-12-31");
-        asAdmin().body(body).when().post("/api/coupons")
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(body).when().post("/api/coupons")
                 .then().statusCode(400).body("message", equalTo("Expiration date cannot be in the past"));
     }
 }

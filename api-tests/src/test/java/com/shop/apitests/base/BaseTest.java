@@ -89,21 +89,7 @@ public abstract class BaseTest {
                 .body("message", equalTo("Test data has been reset"));
     }
 
-    // ------------------------------------------------------------------ request helpers
-
-    /** Anonymous JSON request. */
-    protected static RequestSpecification anonymous() {
-        return given().spec(requestSpec);
-    }
-
-    /** JSON request authenticated with a Bearer token. */
-    protected static RequestSpecification withToken(String token) {
-        return given().spec(requestSpec).header("Authorization", "Bearer " + token);
-    }
-
-    protected static RequestSpecification asAdmin() { return withToken(adminToken()); }
-    protected static RequestSpecification asJohn()  { return withToken(johnToken()); }
-    protected static RequestSpecification asSara()  { return withToken(saraToken()); }
+    // ------------------------------------------------------------------ login token helpers (used as .header("Authorization", "Bearer " + token))
 
     protected static String adminToken() { return tokenFor(ADMIN_EMAIL, ADMIN_PASSWORD); }
     protected static String johnToken()  { return tokenFor(JOHN_EMAIL, JOHN_PASSWORD); }
@@ -133,7 +119,7 @@ public abstract class BaseTest {
         body.put("name", "Boundary product " + price);
         body.put("price", new BigDecimal(price));
         body.put("stock", stock);
-        return asAdmin().body(body)
+        return given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(body)
                 .when().post("/api/products")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
@@ -141,7 +127,7 @@ public abstract class BaseTest {
 
     /** Adds a product to the given user's cart and returns the cart-item id. */
     protected static long addToCart(String token, long productId, int quantity) {
-        return withToken(token).body(TestData.cartItem(productId, quantity))
+        return given().spec(requestSpec).header("Authorization", "Bearer " + token).body(TestData.cartItem(productId, quantity))
                 .when().post("/api/cart")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("items.find { it.productId == " + productId + " }.id");
@@ -149,14 +135,14 @@ public abstract class BaseTest {
 
     /** Places an order from the user's current cart and returns the new order id. */
     protected static long placeOrder(String token, Map<String, Object> orderBody) {
-        return withToken(token).body(orderBody)
+        return given().spec(requestSpec).header("Authorization", "Bearer " + token).body(orderBody)
                 .when().post("/api/orders")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
     }
 
     protected static int stockOf(long productId) {
-        return anonymous().when().get("/api/products/{id}", productId)
+        return given().spec(requestSpec).when().get("/api/products/{id}", productId)
                 .then().statusCode(200)
                 .extract().path("stock");
     }

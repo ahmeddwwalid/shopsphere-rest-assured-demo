@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
+import static io.restassured.RestAssured.given;
 
 @DisplayName("Auth API – /api/auth")
 class AuthTests extends BaseTest {
@@ -20,7 +21,7 @@ class AuthTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("AUTH-01 Register with valid data → 201, JWT returned, role CUSTOMER")
     void registerValidUser() {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.register("Mona Ali", "Mona@Example.com", "Mona@1234"))
         .when()
                 .post("/api/auth/register")
@@ -56,7 +57,7 @@ class AuthTests extends BaseTest {
         email without @           | Mona Ali | mona.example.com | Mona@1234  | 400 | email
         """)
     void registerPartitions(String partition, String name, String email, String password, int status, String errorField) {
-        var response = anonymous()
+        var response = given().spec(requestSpec)
                 .body(TestData.register(name, email, password))
                 .when().post("/api/auth/register")
                 .then().statusCode(status);
@@ -72,7 +73,7 @@ class AuthTests extends BaseTest {
     @CsvSource({"64, 201", "65, 400"})
     void passwordMaxLength(int length, int status) {
         String password = "Aa1" + "x".repeat(length - 3);
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.register("Long Password", "long@example.com", password))
         .when()
                 .post("/api/auth/register")
@@ -85,7 +86,7 @@ class AuthTests extends BaseTest {
     @DisplayName("AUTH-04 Register with an existing e-mail (case-insensitive) → 409")
     @CsvSource({"john@shop.com", "JOHN@Shop.com"})
     void registerDuplicateEmail(String email) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(TestData.register("John Again", email, "John@1234"))
         .when()
                 .post("/api/auth/register")
@@ -102,7 +103,7 @@ class AuthTests extends BaseTest {
             "john@shop.com,  John@1234, CUSTOMER",
             "sara@shop.com,  Sara@1234, CUSTOMER"})
     void loginOk(String email, String password, String role) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(Map.of("email", email, "password", password))
         .when()
                 .post("/api/auth/login")
@@ -123,7 +124,7 @@ class AuthTests extends BaseTest {
             "nobody@shop.com,  John@1234,  unknown e-mail",
             "john@shop.com,    john@1234,  password is case-sensitive"})
     void loginWrongCredentials(String email, String password, String why) {
-        anonymous()
+        given().spec(requestSpec)
                 .body(Map.of("email", email, "password", password))
         .when()
                 .post("/api/auth/login")
@@ -137,7 +138,7 @@ class AuthTests extends BaseTest {
     @DisplayName("AUTH-07 Token from login works on GET /api/auth/me")
     void meWithToken() {
         String token = login(JOHN_EMAIL, JOHN_PASSWORD);
-        withToken(token)
+        given().spec(requestSpec).header("Authorization", "Bearer " + token)
         .when()
                 .get("/api/auth/me")
         .then()
@@ -151,10 +152,10 @@ class AuthTests extends BaseTest {
     @Test
     @DisplayName("AUTH-08 A newly registered user can log in immediately")
     void registerThenLogin() {
-        anonymous().body(TestData.register("Omar Khaled", "omar@example.com", "Omar@2024"))
+        given().spec(requestSpec).body(TestData.register("Omar Khaled", "omar@example.com", "Omar@2024"))
                 .post("/api/auth/register").then().statusCode(201);
 
-        anonymous()
+        given().spec(requestSpec)
                 .body(Map.of("email", "omar@example.com", "password", "Omar@2024"))
         .when()
                 .post("/api/auth/login")

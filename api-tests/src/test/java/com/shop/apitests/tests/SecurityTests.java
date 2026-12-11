@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.*;
+import static io.restassured.RestAssured.given;
 
 /**
  * Same endpoint, three callers: no token → 401, customer → 403, admin → 2xx.
@@ -37,7 +38,7 @@ class SecurityTests extends BaseTest {
     @MethodSource("adminEndpoints")
     @DisplayName("SEC-01 Admin endpoints without a token → 401")
     void adminEndpointNoToken(String method, String path, boolean body, int adminStatus) {
-        call(anonymous(), method, path, body)
+        call(given().spec(requestSpec), method, path, body)
                 .then()
                 .statusCode(401)
                 .body("message", equalTo("Authentication required: missing, invalid or expired token"));
@@ -47,7 +48,7 @@ class SecurityTests extends BaseTest {
     @MethodSource("adminEndpoints")
     @DisplayName("SEC-02 Admin endpoints with a CUSTOMER token → 403")
     void adminEndpointAsCustomer(String method, String path, boolean body, int adminStatus) {
-        call(asJohn(), method, path, body)
+        call(given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()), method, path, body)
                 .then()
                 .statusCode(403)
                 .body("message", equalTo("You do not have permission to perform this action"));
@@ -58,7 +59,7 @@ class SecurityTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("SEC-03 Admin endpoints with an ADMIN token → 2xx")
     void adminEndpointAsAdmin(String method, String path, boolean body, int adminStatus) {
-        call(asAdmin(), method, path, body)
+        call(given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()), method, path, body)
                 .then()
                 .statusCode(adminStatus);
     }
@@ -67,7 +68,7 @@ class SecurityTests extends BaseTest {
     @DisplayName("SEC-04 Customer endpoints need a token")
     @CsvSource({"/api/cart", "/api/orders", "/api/orders/1", "/api/auth/me"})
     void userEndpointsNeedToken(String path) {
-        anonymous().when().get(path).then().statusCode(401);
+        given().spec(requestSpec).when().get(path).then().statusCode(401);
     }
 
     @ParameterizedTest(name = "Authorization: ''{0}'' → 401")
@@ -78,7 +79,7 @@ class SecurityTests extends BaseTest {
             "Basic YWRtaW5Ac2hvcC5jb206QWRtaW5AMTIz",
             "Bearer"})
     void invalidTokens(String header) {
-        anonymous()
+        given().spec(requestSpec)
                 .header("Authorization", header)
         .when()
                 .get("/api/auth/me")
@@ -91,7 +92,7 @@ class SecurityTests extends BaseTest {
     void tamperedRealToken() {
         String token = johnToken();
         String tampered = token.substring(0, token.length() - 3) + (token.endsWith("AAA") ? "BBB" : "AAA");
-        withToken(tampered).when().get("/api/auth/me").then().statusCode(401);
+        given().spec(requestSpec).header("Authorization", "Bearer " + tampered).when().get("/api/auth/me").then().statusCode(401);
     }
 
     @ParameterizedTest(name = "GET {0} is public → 200")
@@ -99,13 +100,13 @@ class SecurityTests extends BaseTest {
     @DisplayName("SEC-07 Public endpoints work without a token")
     @CsvSource({"/api/health", "/api/store", "/api/products", "/api/products/1", "/api/products/categories"})
     void publicEndpoints(String path) {
-        anonymous().when().get(path).then().statusCode(200);
+        given().spec(requestSpec).when().get(path).then().statusCode(200);
     }
 
     @Test
     @DisplayName("SEC-08 Admin stats return the seed numbers")
     void adminStats() {
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
         .when()
                 .get("/api/admin/stats")
         .then()
@@ -120,7 +121,7 @@ class SecurityTests extends BaseTest {
     @Test
     @DisplayName("SEC-09 Password hashes are never returned by the API")
     void noPasswordInResponses() {
-        asJohn().when().get("/api/auth/me")
+        given().spec(requestSpec).header("Authorization", "Bearer " + johnToken()).when().get("/api/auth/me")
                 .then().statusCode(200)
                 .body("$", not(hasKey("password")))
                 .body(not(containsString("$2a$")));   // BCrypt prefix

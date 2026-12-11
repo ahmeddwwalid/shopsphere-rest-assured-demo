@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import static com.shop.apitests.base.TestData.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static io.restassured.RestAssured.given;
 
 @DisplayName("Product API – /api/products")
 class ProductTests extends BaseTest {
@@ -31,7 +32,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("PROD-01 List products: first page of 12 out of 24")
     void listDefaultPage() {
-        anonymous()
+        given().spec(requestSpec)
         .when()
                 .get("/api/products")
         .then()
@@ -50,7 +51,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-02 Search 'headphones' matches name/description, case-insensitive")
     void searchByKeyword() {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam("search", "HeadPhones")
         .when()
                 .get("/api/products")
@@ -64,7 +65,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-03 Search with no match returns an empty page (not 404)")
     void searchNoMatch() {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam("search", "unicorn-xyz")
         .when()
                 .get("/api/products")
@@ -79,7 +80,7 @@ class ProductTests extends BaseTest {
     @DisplayName("PROD-04 Filter by category (case-insensitive)")
     @CsvSource({"Footwear, 4", "footwear, 4", "Electronics, 8", "Home & Living, 3", "Toys, 0"})
     void filterByCategory(String category, int expected) {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam("category", category)
                 .queryParam("size", 100)
         .when()
@@ -94,7 +95,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.BVA)
     @DisplayName("PROD-05 Price range is inclusive at both ends (min = max = 4199 → 1 product)")
     void priceRangeInclusive() {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam("minPrice", "4199.00")
                 .queryParam("maxPrice", "4199.00")
         .when()
@@ -109,7 +110,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-06 Combined filters: Footwear, 4000–6000, in stock, cheapest first")
     void combinedFilters() {
-        List<BigDecimal> prices = anonymous()
+        List<BigDecimal> prices = given().spec(requestSpec)
                 .queryParam("category", "Footwear")
                 .queryParam("minPrice", 4000)
                 .queryParam("maxPrice", 6000)
@@ -129,7 +130,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-07 inStock=true hides the out-of-stock camera (23 of 24)")
     void inStockFilter() {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam("inStock", true)
                 .queryParam("size", 100)
         .when()
@@ -150,7 +151,7 @@ class ProductTests extends BaseTest {
             "rating,     Studio Pro Over-Ear Headphones",
             "name,       Aurora Wireless Headphones"})
     void sortOptions(String sort, String firstName) {
-        var json = anonymous()
+        var json = given().spec(requestSpec)
                 .queryParam("sort", sort)
                 .queryParam("size", 100)
         .when()
@@ -185,7 +186,7 @@ class ProductTests extends BaseTest {
             "sort,     cheap,  400",
             "page,     abc,    400"})
     void queryParamValidation(String param, String value, int status) {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam(param, value)
         .when()
                 .get("/api/products")
@@ -197,7 +198,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-10 minPrice greater than maxPrice → 400 with message")
     void minGreaterThanMax() {
-        anonymous()
+        given().spec(requestSpec)
                 .queryParam("minPrice", 5000)
                 .queryParam("maxPrice", 1000)
         .when()
@@ -213,7 +214,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("PROD-11 Get product 1 by id → 200 with full details")
     void getById() {
-        anonymous()
+        given().spec(requestSpec)
         .when()
                 .get("/api/products/{id}", AURORA_HEADPHONES)
         .then()
@@ -231,7 +232,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-12 Unknown product id → 404 with message")
     void getUnknownId() {
-        anonymous()
+        given().spec(requestSpec)
         .when()
                 .get("/api/products/{id}", 999)
         .then()
@@ -245,13 +246,13 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-13 Non-numeric product id → 400")
     void getNonNumericId() {
-        anonymous().when().get("/api/products/abc").then().statusCode(400);
+        given().spec(requestSpec).when().get("/api/products/abc").then().statusCode(400);
     }
 
     @Test
     @DisplayName("PROD-14 Categories endpoint lists the 6 categories alphabetically")
     void categories() {
-        anonymous()
+        given().spec(requestSpec)
         .when()
                 .get("/api/products/categories")
         .then()
@@ -265,7 +266,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.SMOKE)
     @DisplayName("PROD-15 Admin creates a product → 201, then it can be fetched")
     void adminCreatesProduct() {
-        int id = asAdmin()
+        int id = given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
                 .body(TestData.validProduct())
         .when()
                 .post("/api/products")
@@ -277,7 +278,7 @@ class ProductTests extends BaseTest {
                 .body("inStock", equalTo(true))
                 .extract().path("id");
 
-        anonymous().when().get("/api/products/{id}", id)
+        given().spec(requestSpec).when().get("/api/products/{id}", id)
                 .then().statusCode(200).body("name", equalTo("Noise Cancelling Earbuds"));
     }
 
@@ -289,7 +290,7 @@ class ProductTests extends BaseTest {
         body.put("price", new BigDecimal("5999.50"));
         body.put("stock", 7);
 
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
                 .body(body)
         .when()
                 .put("/api/products/{id}", AURORA_HEADPHONES)
@@ -299,30 +300,30 @@ class ProductTests extends BaseTest {
                 .body("name", equalTo("Aurora Wireless Headphones v2"))
                 .body("price", money("5999.50"));
 
-        anonymous().when().get("/api/products/{id}", AURORA_HEADPHONES)
+        given().spec(requestSpec).when().get("/api/products/{id}", AURORA_HEADPHONES)
                 .then().body("stock", equalTo(7));
     }
 
     @Test
     @DisplayName("PROD-17 Admin deletes a product → 200, afterwards it is 404 and hidden from the list")
     void adminDeletesProduct() {
-        asAdmin()
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken())
         .when()
                 .delete("/api/products/{id}", AURORA_HEADPHONES)
         .then()
                 .statusCode(200)
                 .body("message", equalTo("Product 1 deleted successfully"));
 
-        anonymous().when().get("/api/products/{id}", AURORA_HEADPHONES).then().statusCode(404);
-        anonymous().when().get("/api/products")
+        given().spec(requestSpec).when().get("/api/products/{id}", AURORA_HEADPHONES).then().statusCode(404);
+        given().spec(requestSpec).when().get("/api/products")
                 .then().body("totalElements", equalTo(SEED_PRODUCT_COUNT - 1));
     }
 
     @Test
     @DisplayName("PROD-18 Updating or deleting an unknown product → 404")
     void updateDeleteUnknown() {
-        asAdmin().body(TestData.validProduct()).when().put("/api/products/999").then().statusCode(404);
-        asAdmin().when().delete("/api/products/999").then().statusCode(404);
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(TestData.validProduct()).when().put("/api/products/999").then().statusCode(404);
+        given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).when().delete("/api/products/999").then().statusCode(404);
     }
 
     static Stream<Arguments> productValidationCases() {
@@ -349,7 +350,7 @@ class ProductTests extends BaseTest {
     @Tag(TestTags.EP)
     @DisplayName("PROD-19 Product validation rules (admin create)")
     void productValidation(String description, Map<String, Object> body, int status, String errorField) {
-        var response = asAdmin().body(body)
+        var response = given().spec(requestSpec).header("Authorization", "Bearer " + adminToken()).body(body)
                 .when().post("/api/products")
                 .then().statusCode(status);
         if (errorField != null) {
